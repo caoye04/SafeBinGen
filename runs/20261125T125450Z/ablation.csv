@@ -1,0 +1,9 @@
+spec,label,mode,decision,diagnostic
+invalid/udp_missing_bound.binspec,reject,check_structure_only,accept,
+invalid/udp_missing_bound.binspec,reject,validate,reject,"line 7 (UDP.payload): arithmetic out of range [0,18446744073709551615]; counterexample: src_port=0, dst_port=0, length=0, checksum=0"
+ipv4.binspec,accept,check_structure_only,accept,
+ipv4.binspec,accept,validate,accept,
+tpkt.binspec,accept,check_structure_only,accept,
+tpkt.binspec,accept,validate,accept,
+udp.binspec,accept,check_structure_only,accept,
+udp.binspec,accept,validate,accept,

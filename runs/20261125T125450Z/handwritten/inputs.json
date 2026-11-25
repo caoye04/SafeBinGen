@@ -1,0 +1,132 @@
+[
+  {
+    "id": "udp-data",
+    "spec": "udp",
+    "hex": "12340035000b0000616263",
+    "status": "OK",
+    "consumed": 11,
+    "fields": {
+      "src_port": 4660,
+      "dst_port": 53,
+      "length": 11,
+      "checksum": 0,
+      "payload": "616263"
+    }
+  },
+  {
+    "id": "udp-empty",
+    "spec": "udp",
+    "hex": "0001000200080000",
+    "status": "OK",
+    "consumed": 8,
+    "fields": {
+      "src_port": 1,
+      "dst_port": 2,
+      "length": 8,
+      "checksum": 0,
+      "payload": ""
+    }
+  },
+  {
+    "id": "udp-length",
+    "spec": "udp",
+    "hex": "1234003500070000",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "udp-short",
+    "spec": "udp",
+    "hex": "12340035000b00006162",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "udp-trailing",
+    "spec": "udp",
+    "hex": "0001000200080000ff",
+    "status": "TRAILING",
+    "consumed": 8
+  },
+  {
+    "id": "ipv4-empty",
+    "spec": "ipv4",
+    "hex": "450000141234400040110000c0000201c6336402",
+    "status": "OK",
+    "consumed": 20,
+    "fields": {
+      "version": 4,
+      "ihl": 5,
+      "dscp_ecn": 0,
+      "total_len": 20,
+      "ident": 4660,
+      "flags": 2,
+      "frag_off": 0,
+      "ttl": 64,
+      "protocol": 17,
+      "checksum": 0,
+      "src_ip": 3221225985,
+      "dst_ip": 3325256706,
+      "options": "",
+      "payload": ""
+    }
+  },
+  {
+    "id": "ipv4-options",
+    "spec": "ipv4",
+    "hex": "4600001a0001200106110000c0000201c633640201010000aabb",
+    "status": "OK",
+    "consumed": 26,
+    "fields": {
+      "version": 4,
+      "ihl": 6,
+      "dscp_ecn": 0,
+      "total_len": 26,
+      "ident": 1,
+      "flags": 1,
+      "frag_off": 1,
+      "ttl": 6,
+      "protocol": 17,
+      "checksum": 0,
+      "src_ip": 3221225985,
+      "dst_ip": 3325256706,
+      "options": "01010000",
+      "payload": "aabb"
+    }
+  },
+  {
+    "id": "ipv4-ihl",
+    "spec": "ipv4",
+    "hex": "440000141234400040110000c0000201c6336402",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "ipv4-short",
+    "spec": "ipv4",
+    "hex": "450000141234400040110000c0000201c63364",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "tpkt-data",
+    "spec": "tpkt",
+    "hex": "03000007aabbcc",
+    "status": "OK",
+    "consumed": 7,
+    "fields": {
+      "version": 3,
+      "reserved": 0,
+      "length": 7,
+      "data": "aabbcc"
+    }
+  },
+  {
+    "id": "tpkt-version",
+    "spec": "tpkt",
+    "hex": "02000007aabbcc",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "tpkt-short",
+    "spec": "tpkt",
+    "hex": "03000007aabb",
+    "status": "TRUNCATED"
+  }
+]

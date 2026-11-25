@@ -1,0 +1,11 @@
+test_ablation_never_bypasses_codegen (tests.test_compiler.CompilerTests) ... ok
+test_bad_specs (tests.test_compiler.CompilerTests) ... ok
+test_ipv4_missing_guard (tests.test_compiler.CompilerTests) ... ok
+test_new_spec_endianness (tests.test_compiler.CompilerTests) ... ok
+test_reproducible (tests.test_compiler.CompilerTests) ... ok
+test_solver_unknown_fails_closed (tests.test_compiler.CompilerTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.919s
+
+OK
