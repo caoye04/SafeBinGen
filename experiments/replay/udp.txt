@@ -1,0 +1,1 @@
+一个 UDP 数据报按大端顺序存储四个 16 位无符号字段，依次命名为 src_port、dst_port、length、checksum。length 包括 8 字节头部，故至少为 8；payload 为剩余的 length - 8 个字节。不验证校验和。packet 名称必须是 UDP。

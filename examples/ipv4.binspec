@@ -1,0 +1,19 @@
+endian = big;
+
+packet IPv4Header {
+    version:    bits[4]  where version == 4;
+    ihl:        bits[4]  where ihl >= 5;
+    dscp_ecn:   u8;
+    total_len:  u16      where total_len >= (ihl as u16) * 4;
+    ident:      u16;
+    flags:      bits[3];
+    frag_off:   bits[13];
+    ttl:        u8;
+    protocol:   u8;
+    checksum:   u16;
+    src_ip:     u32;
+    dst_ip:     u32;
+    // Z3 静态证明：(ihl * 4 - 20) >= 0 且 <= total_len - 20，无下溢风险
+    options:    bytes[(ihl as u16) * 4 - 20];
+    payload:    bytes[total_len - (ihl as u16) * 4];
+}
