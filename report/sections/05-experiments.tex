@@ -1,0 +1,136 @@
+\section{工具的实验效果}
+\label{sec:experiments}
+
+\subsection{实验设置}
+
+正式冒烟实验在冻结版本上进行，代码基线提交为 \texttt{83cc5ba}（含实验脚本和数据集），其 \texttt{manifest.json} 中的 \texttt{frozen\_files} 与基线记录 \texttt{29bb8e2}、\texttt{371a131}、\texttt{45d57cc} 的源码哈希完全一致。实验环境为 \texttt{gdpx} 服务器：Ubuntu 26.04.1 LTS、Linux 7.0.0-44-generic、x86-64、GCC 15.2.0、Python 3.14.4，依赖 lark 1.2.2 与 z3-solver 4.13.3.0；C 编译参数为 \texttt{-std=c99}、\texttt{-pedantic}、\texttt{-Wall}、\texttt{-Wextra}、\texttt{-Werror}，Sanitizer 参数为 \texttt{-g}、\texttt{-fsanitize=address,undefined}、\texttt{-fno-sanitize-recover=all}。所有实验由 \texttt{experiments/formal/run\_formal.py} 执行，原始记录保存在 \texttt{runs/20261218T082831Z-formal/} 目录。
+
+\subsubsection{数据集}
+
+\begin{table}[htbp]
+\centering
+\caption{RQ1 使用的样例集合}
+\label{tab:datasets}
+\small
+\begin{tabularx}{\textwidth}{p{2.5cm} r X}
+\toprule
+集合 & 数量 & 构成与来源 \\
+\midrule
+基线手写集 & 12 & \texttt{tests/golden/cases.json}：UDP 5、IPv4 4、TPKT 3；合法 5、CONSTRAINT 3、TRUNCATED 3、TRAILING 1 \\
+自动生成集 & 21 & \texttt{experiments/boundaries.py} 由 AST + Z3 合成：UDP 5、IPv4 9、TPKT 7；合法 7、CONSTRAINT 7、TRUNCATED 7 \\
+新增 holdout 集 & 25 & \texttt{experiments/formal/holdout.json}：UDP 8、IPv4 9、TPKT 8；合法 8、CONSTRAINT 8、TRUNCATED 6、TRAILING 3；覆盖 IPv4 IHL=15 最大 60 字节头、选项/载荷截断、TPKT 最小长度 7 等边界 \\
+\midrule
+合计 & 58 & 合法 20、CONSTRAINT 18、TRUNCATED 16、TRAILING 4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+RQ2 在两类标注规约上比较两种模式：合成集包含 11 份应接受规约和 20 份应拒绝规约（拒绝类中 7 份为算术/转换类、3 份为不可满足 \texttt{where}、10 份为结构/语法类）；基线集是原有 3 份合法规约加 1 份 \texttt{invalid/udp\_missing\_bound.binspec}。RQ3 只运行离线人工回放，没有真实模型调用。RQ4 对 UDP、IPv4、TPKT 三份规约测量 DSL 行数、生成 \texttt{.h+.c} 行数、生成/编译/运行耗时以及 Sanitizer 计数。
+
+\subsubsection{判定口径}
+
+以下 Sanitizer 运行采用 AddressSanitizer \cite{asan} 与 UndefinedBehaviorSanitizer \cite{ubsan}。
+
+\begin{itemize}
+  \item \textbf{RQ1}：期望 \texttt{OK} 的合法样例比较状态、消费字节数和全部字段值；期望 \texttt{CONSTRAINT}/\texttt{TRUNCATED} 的违规样例比较状态；\texttt{TRAILING} 比较状态和消费字节数；异常、超时和跳过分别计数。
+  \item \textbf{RQ2}：对同一 AST 分别调用 \texttt{check\_structure\_only} 和 \texttt{validate}，每个规约重复 5 次取中位数耗时（不含语法解析）；统计误拒（应接受却被拒绝）和漏检（应拒绝却被接受）。
+  \item \textbf{RQ4}：DSL LOC 为非空且非 \texttt{//} 注释行；生成 LOC 为 \texttt{.h+.c} 的非空非注释行（不含 C 测试驱动）；生成耗时为 \texttt{parse+generate} 15 次重复的中位数；编译耗时为 \texttt{cc} 编译生成 \texttt{.c} 与驱动的 3 次中位数；运行均值为每例 5 次进程调用的平均墙钟时间（包含进程启动）。
+\end{itemize}
+
+\subsection{RQ1：生成的解析器读得对吗？}
+
+\begin{table}[htbp]
+\centering
+\caption{RQ1 解析正确性结果（普通构建与 ASan+UBSan 构建均为 58/58）}
+\label{tab:rq1}
+\small
+\begin{tabularx}{\textwidth}{l *{5}{>{\centering\arraybackslash}X}}
+\toprule
+数据集 & 总数 & 合法接受 & 合法字段匹配 & 违规正确拒绝（约束/截断） & TRAILING 匹配 \\
+\midrule
+基线手写集 & 12 & 5/5 & 5/5 & 6/6（3/3 / 3/3） & 1/1 \\
+自动生成集 & 21 & 7/7 & 7/7 & 14/14（7/7 / 7/7） & 0/0 \\
+新增 holdout 集 & 25 & 8/8 & 8/8 & 14/14（8/8 / 6/6） & 3/3 \\
+\midrule
+合计 & 58 & 20/20 & 20/20 & 34/34（18/18 / 16/16） & 4/4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+58 条样例在普通构建和 ASan+UBSan 构建下均为 58/58 通过，无 \texttt{EXEC\_ERROR}、无 \texttt{TIMEOUT}、无跳过，Sanitizer 报告数为 0。合法样例的字段值与消费字节数全部精确匹配；违规样例全部返回预期的 \texttt{CONSTRAINT} 或 \texttt{TRUNCATED}；尾随字节按统一策略单独统计。按协议拆分，UDP 的手写/holdout 样例全部通过，IPv4 的 IHL=15 最大选项和载荷边界通过，TPKT 的最小长度 7（3 字节数据）通过。既有基线 33 条（手写 12 + 自动生成 21）仍为 33/33，说明补充实验没有改变已实现的行为。
+
+\subsection{RQ2：Z3 静态检查贡献在哪里？}
+
+\begin{table}[htbp]
+\centering
+\caption{RQ2 消融实验：完整检查与关闭 Z3 的结构检查}
+\label{tab:rq2}
+\small
+\begin{tabularx}{\textwidth}{l c c c c c c}
+\toprule
+集合 & 应接受 & structure 误拒 & validate 误拒 & 应拒绝 & structure 漏检 & validate 漏检 \\
+\midrule
+合成集 & 11 & 0 & 0 & 20 & 10 & 0 \\
+基线集 & 3 & 0 & 0 & 1 & 1 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+关闭 Z3 后，\texttt{check\_structure\_only} 在 20 条合成拒绝规约中漏检 10 条：7 条算术/转换类（缺少长度下界、\texttt{(a-1)+1} 中间下溢、\texttt{a+1} 溢出、\texttt{a*2} 溢出、\texttt{as u8} 过窄、\texttt{as u16} 过窄、无约束减法）和 3 条不可满足 \texttt{where}（单字段、\texttt{as} 表达式、跨字段 \texttt{a==0; b<a}）。完整 \texttt{validate} 对这些规约全部拒绝，并给出字段/行号和反例，例如 \texttt{a=256} 或 \texttt{length=0}。其余 10 条拒绝规约（前向/切片引用、重复字段、位域未对齐/超宽、非常量乘法、字面量超 uint64、\texttt{optional} 语法）属于结构或语法错误，两种模式都会拒绝。两种模式对 11 条应接受规约都没有误拒。
+
+表 \ref{tab:rq2-time} 给出检查耗时中位数。合成集上 \texttt{validate} 为 0.756 ms、\texttt{check\_structure\_only} 为 0.378 ms；基线集上分别为 1.802 ms 和 0.600 ms。这些数值只用于说明在当前小规约上 Z3 的额外开销很小，不是性能基准，也不能外推到更大的规约集。
+
+\begin{table}[htbp]
+\centering
+\caption{RQ2 检查耗时中位数（毫秒，每个规约 5 次重复）}
+\label{tab:rq2-time}
+\small
+\begin{tabular}{lcc}
+\toprule
+集合 & \texttt{check\_structure\_only} 中位数 & \texttt{validate} 中位数 \\
+\midrule
+合成集 & 0.378 & 0.756 \\
+基线集 & 0.600 & 1.802 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+需要强调：20 条合成拒绝规约是本人按语言契约构造的测试规格，不是真实协议缺陷集合；实验结果说明“移除范围证明会放过这 10 类错误”，不能写成“阻止了 10 个真实漏洞”。
+
+\subsection{RQ3：反馈闭环是否有用？}
+
+当前实验没有执行真实模型调用，因此不能报告模型对生成正确率的影响。可报告的是离线人工回放轨迹：第 0 轮候选缺少 \texttt{length >= 8}，被静态检查拒绝并指出 \texttt{UDP.payload} 第 7 行算术越界；第 1 轮将端序改为 \texttt{endian = little}，编译通过但 \texttt{udp-data}、\texttt{udp-empty}、\texttt{udp-length} 三个开发样例不符（\texttt{udp-short} 因期望也是 \texttt{TRUNCATED} 而碰巧通过）；第 2 轮修正为正确规约后 4/4 开发样例通过。轨迹中 \texttt{mode} 明确为 \texttt{offline-authored-replay}，不能当作模型实验。
+
+该轨迹说明“静态诊断 + 样例差异反馈 + 修订再验”的接口和记录方式已经可用，但也暴露两个限制：第一，候选是人工准备的固件；第二，第 1 轮诊断只能给出样例级期望/实际差异，无法指出“端序写错”这类字段语义原因。4 个开发样例已被回放消耗，未再作为独立留出集。
+
+\subsection{RQ4：代码规模与运行表现}
+
+\begin{table}[htbp]
+\centering
+\caption{RQ4 代码规模、耗时与 Sanitizer 结果}
+\label{tab:rq4}
+\small
+\begin{tabularx}{\textwidth}{l *{7}{>{\centering\arraybackslash}X}}
+\toprule
+规约 & DSL LOC & 生成 \texttt{.h} & 生成 \texttt{.c} & 生成合计 & 生成 (ms) & 编译 (ms) & 运行 (ms/例) \\
+\midrule
+UDP & 8 & 17 & 24 & 41 & 2.258 & 42.849 & 0.617 \\
+IPv4Header & 17 & 26 & 63 & 89 & 3.956 & 45.803 & 0.599 \\
+TPKT & 7 & 16 & 23 & 39 & 2.006 & 42.545 & 0.645 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+三份规约的 DSL 规模为 7--17 行，生成的 \texttt{.h+.c} 共 39--89 行（约为 DSL 行数的 5 倍），生成耗时中位数约 2.0--4.0 ms，编译包含测试驱动约 42--46 ms，每例运行约 0.6 ms。生成耗时的三份规约均含 Z3 检查；运行时间包含进程启动，不是纯解析吞吐量。每个协议都独立生成状态枚举、头文件保护和解析函数，没有跨协议共享运行时。Sanitizer 按协议统计分别为 18/18、22/22、18/18，合计 58/58，报告数、异常退出和超时均为 0。
+
+\subsection{结果讨论与效度威胁}
+
+综合四个研究问题：在冻结的 3 个协议子集和 58 条固定样例上，生成的解析器在普通构建与 ASan+UBSan 下都完全匹配期望；Z3 范围证明在当前合成标注集上阻止了 10 条本会漏检的算术/不可满足约束类错误；反馈闭环只完成离线回放；代码规模和耗时均为毫秒级。上述结论有以下必须说明的效度威胁：
+
+\begin{itemize}
+  \item \textbf{内部效度}：holdout 由本人按协议契约编写并在正式运行前核对过预期，不是盲测集；自动生成集的期望字段由同一 AST 的计算逻辑产生，不能作为独立 oracle；RQ2 合成规约的标签也由本人标注，存在选择空间。
+  \item \textbf{外部效度}：只覆盖 UDP、IPv4 头和 TPKT 三个子集与 58 条样例，不覆盖校验和、重组、选项语义和递归解码，也未实施 12--15 协议评测、Scapy/Kaitai/Direct LLM-to-C 基线或大规模 fuzz，不能外推到完整协议栈或任意输入。
+  \item \textbf{构念效度}：通过率不是代码覆盖率；被拒绝规约数不是真实漏洞数；\texttt{TRAILING} 是尾随字节策略，单独统计；RQ2 只比较编译期判定，不代表运行时边界检查被移除。
+  \item \textbf{测量与环境}：耗时数据来自单台服务器、单次运行的中位数/均值，没有多次独立重复和置信区间；运行时间含进程启动；GCC/Python 版本与 macOS 开发环境不同；macOS/Apple Clang 17 的 ASan 仍不可用，Linux/GCC 记录不代表所有工具链均通过 ASan。
+  \item \textbf{实现限制}：冒烟驱动固定 64 KiB 输入缓冲、单例 5 秒超时；语言不支持 \texttt{optional}、\texttt{match}、\texttt{repeat} 和嵌套结构；RQ3 没有真实模型调用；manifest 覆盖范围有限。
+\end{itemize}

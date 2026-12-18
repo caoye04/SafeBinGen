@@ -1,0 +1,282 @@
+\section{工具的详细设计方案}
+\label{sec:design}
+
+\subsection{总体架构}
+
+SafeBinGen 的主体是一条从规约到 C 解析器的确定性流水线，外围配套测试样例生成、独立期望比较和离线反馈回放。图 \ref{fig:pipeline} 给出当前实现的流水线：Lark 前端把文本转换为带源码行号的 AST；静态检查器为每个字段建立符号并按顺序编码 Z3 约束；只有完整检查通过的 AST 才能进入 C99 生成器；生成的解析器由实验驱动编译运行，并与独立手写的期望值比较。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.35cm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=2.55cm, minimum height=1.1cm, fill=blue!5, font=\small},
+  arr/.style={-Latex, thick}
+]
+  \node[box] (spec) {BinSpec 规约\\(\texttt{.binspec})};
+  \node[box, right=of spec] (front) {Lark 前端\\AST + 源码行号};
+  \node[box, right=of front] (check) {符号表 +\\Z3 静态检查};
+  \node[box, right=of check] (gen) {确定性 C99\\代码生成};
+  \node[box, right=of gen] (out) {C 解析器 +\\测试记录};
+  \draw[arr] (spec) -- (front);
+  \draw[arr] (front) -- node[above, font=\scriptsize] {失败即停止} (check);
+  \draw[arr] (check) -- (gen);
+  \draw[arr] (gen) -- (out);
+\end{tikzpicture}
+\caption{SafeBinGen 的编译、检查与生成流水线}
+\label{fig:pipeline}
+\end{figure}
+
+当前实现的核心文件规模很小，职责划分如表 \ref{tab:modules} 所示。核心编译器（前端、检查器、代码生成器和 CLI）合计约 264 行 Python（含空行和注释），便于在课程阶段完整审阅；测试和实验驱动单独放在 \texttt{tests/} 与 \texttt{experiments/} 下。
+
+\begin{table}[htbp]
+\centering
+\caption{核心模块与职责}
+\label{tab:modules}
+\small
+\begin{tabularx}{\textwidth}{p{5.2cm} r X}
+\toprule
+文件 & 行数 & 主要职责 \\
+\midrule
+\texttt{safebingen/frontend.py} & 92 & Lark 文法、AST 数据类、语法错误转 \texttt{SpecError} \\
+\texttt{safebingen/check.py} & 85 & 符号表、结构检查、Z3 算术范围证明、\texttt{where} 可满足性 \\
+\texttt{safebingen/codegen.py} & 51 & 生成 \texttt{.h/.c}；入口再次调用 \texttt{validate} \\
+\texttt{safebingen/\_\_main\_\_.py} & 36 & CLI：\texttt{check} 与 \texttt{generate} 子命令 \\
+\texttt{experiments/smoke.py} & 122 & 编译并运行生成的 C，比较期望并生成 manifest/cases/inputs \\
+\texttt{experiments/boundaries.py} & 91 & 基于 AST + Z3 的边界样例合成与编码 \\
+\texttt{experiments/feedback.py} & 58 & 三轮候选回放和 \texttt{-{}-adapter} 外部接口 \\
+\texttt{experiments/ablation.py} & 21 & 结构检查与完整检查的编译期判定 CSV \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{BinSpec 语言设计}
+
+\subsubsection{语法与类型}
+
+BinSpec 采用接近 C 结构体的紧凑声明式语法。一个 UTF-8 文件包含可选的端序声明和恰好一个 \texttt{packet}，字段按出现顺序读取。核心文法如下（EBNF 摘要）：
+
+\begin{lstlisting}
+spec        ::= endian_decl? "packet" IDENT "{" field+ "}"
+endian_decl ::= "endian" "=" ("big" | "little") ";"
+field       ::= IDENT ":" type_expr ("where" expr CMP expr)? ";"
+type_expr   ::= UINT | "bits" "[" INT "]" | "bytes" "[" expr "]"
+expr        ::= expr ("+" | "-") product | product
+product     ::= product "*" atom | atom
+atom        ::= IDENT | NUMBER | "(" expr ")" | "(" expr "as" WIDTH ")"
+UINT        ::= "u8" | "u16" | "u32" | "u64" ("be" | "le")?
+CMP         ::= "==" | "!=" | "<" | "<=" | ">" | ">="
+WIDTH       ::= "u8" | "u16" | "u32" | "u64"
+\end{lstlisting}
+
+表 \ref{tab:types} 总结了实际支持的类型和语义。文件端序缺省为大端，字段级后缀 \texttt{be/le} 可覆盖；位域按线上高位先读，连续位域的总宽度必须为 8 的倍数，不随整数端序翻转。\texttt{bytes[expr]} 借用接下来的 \texttt{expr} 个字节，不复制也不分配；\texttt{expr} 只能引用之前的标量。
+
+\begin{table}[htbp]
+\centering
+\caption{BinSpec v0 的类型与约束}
+\label{tab:types}
+\small
+\begin{tabularx}{\textwidth}{p{3.0cm} X}
+\toprule
+构造 & 语义 \\
+\midrule
+\texttt{u8/u16/u32/u64} & 8/16/32/64 位无符号整数；按文件端序或字段级 \texttt{be/le} 读取 \\
+\texttt{bits[N]} & $1 \leq N \leq 64$；连续位域从高位到低位读取，总计必须按字节对齐 \\
+\texttt{bytes[e]} & 长度表达式 $e$ 的结果个字节；零长时返回 \texttt{\{NULL,0\}}，指针仅借用输入缓冲区 \\
+\texttt{where expr CMP expr} & 当前字段读取成功后立即检查；可引用当前及之前标量，不可引用切片；每字段最多一个谓词 \\
+表达式与 \texttt{as} & 支持非负字面量、字段引用、括号、$+$、$-$、乘字面常量、\texttt{(expr as u16/u32/u64/u8)}；每个中间运算须落入 $[0,2^{64}-1]$，\texttt{as} 另证目标位宽，且不做截断 \\
+注释与空白 & 支持 \texttt{//} 行注释和空白；不支持 \texttt{optional}、\texttt{match}、\texttt{repeat} 和嵌套结构，遇到时在语法阶段报错 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{规约示例：UDP 与 IPv4}
+
+UDP 规约展示了最核心的“约束支撑长度”模式：
+
+\begin{lstlisting}
+endian = big;
+packet UDP {
+    src_port: u16;
+    dst_port: u16;
+    length:   u16 where length >= 8;
+    checksum: u16;
+    payload:  bytes[length - 8];
+}
+\end{lstlisting}
+
+IPv4 规约进一步展示了位域、无损转换和跨字段长度：
+
+\begin{lstlisting}
+endian = big;
+packet IPv4Header {
+    version:    bits[4]  where version == 4;
+    ihl:        bits[4]  where ihl >= 5;
+    dscp_ecn:   u8;
+    total_len:  u16      where total_len >= (ihl as u16) * 4;
+    ident:      u16;
+    flags:      bits[3];
+    frag_off:   bits[13];
+    ttl:        u8;
+    protocol:   u8;
+    checksum:   u16;
+    src_ip:     u32;
+    dst_ip:     u32;
+    options:    bytes[(ihl as u16) * 4 - 20];
+    payload:    bytes[total_len - (ihl as u16) * 4];
+}
+\end{lstlisting}
+
+这里 \texttt{version: bits[4]} 与 \texttt{ihl: bits[4]} 组成一个字节块；\texttt{flags: bits[3]} 与 \texttt{frag\_off: bits[13]} 组成 16 位块。\texttt{ihl >= 5} 支持选项长度非负，\texttt{total\_len >= (ihl as u16) * 4} 支持载荷长度非负。所有约束只声明协议语义，具体边界检查由生成器统一插入。
+
+\subsection{前端与 AST}
+
+前端使用 Lark \cite{lark} 的 LALR 解析器生成 AST，并通过 Transformer 转换为三个不可变数据类：
+
+\begin{itemize}
+  \item \texttt{Packet(name, order, fields)}：字段序列和文件端序；
+  \item \texttt{Field(name, kind, arg, predicate, line)}：字段名、类别（\texttt{scalar}、\texttt{bits}、\texttt{bytes}）、类型参数、可选谓词和源码行号；
+  \item \texttt{Expr(op, args)}：整数、字段引用、算术、\texttt{as} 转换和比较表达式。
+\end{itemize}
+
+保留源码行号使后续语义错误可定位到具体字段，例如 \texttt{line 7 (UDP.payload): ...}。语法错误通过捕获 \texttt{UnexpectedInput} 并附带行列和上下文转换为统一的 \texttt{SpecError}；未知语法、重复字段、非法字面量等都不会被静默忽略。
+
+\subsection{静态检查：符号表、约束与 Z3 算术证明}
+
+\subsubsection{检查算法}
+
+\texttt{check.py} 中的 \texttt{validate(packet)} 按字段顺序遍历，维护符号表和约束集（以下范围证明均由 Z3 \cite{z3} 完成）：
+
+\begin{enumerate}
+  \item 维护字段名到 Z3 整数变量的映射，检测重复字段；
+  \item 维护位偏移（模 8）：位域组切换到标量或切片时若未字节对齐则拒绝，结束时未对齐也拒绝；
+  \item 标量和位域建立域约束 $0 \leq x < 2^{\text{width}}$；\texttt{bytes} 字段调用表达式求值程序检查长度表达式；
+  \item 对 \texttt{where} 谓词先按表达式求值并加入约束集，再检查当前约束集是否不可满足；
+  \item 对每个表达式递归求值：数字超过 $2^{64}-1$ 拒绝；字段引用必须已在符号表中；\texttt{as} 证明操作数不超过目标宽度；乘法必须含常量操作数；每个 $+$、$-$、$*$ 的结果都要证明 $0 \leq v \leq 2^{64}-1$，因此中间子表达式也被检查；
+  \item 证明时把 $\lnot(0 \leq v \leq 2^{64}-1)$ 加入求解器；若为 \texttt{sat} 则提取模型作为反例并拒绝；若为 \texttt{unknown} 或超时（每次求解 2 秒）则报告 \texttt{proof incomplete} 并拒绝；
+  \item 代码生成入口再次调用 \texttt{validate}，确保任何 AST 都不能绕过完整检查直接生成。
+\end{enumerate}
+
+此外还实现了 \texttt{check\_structure\_only} 作为消融实验入口：保留引用、位域、字面量和常量乘法等结构检查，只跳过 Z3 范围证明与不可满足约束检查；它从不被代码生成调用。
+
+\subsubsection{以 UDP 为例的推导}
+
+对于合法的 UDP 规约，检查器先为 \texttt{src\_port}、\texttt{dst\_port}、\texttt{length} 建立变量，并将 \texttt{length >= 8} 加入求解器。处理 \texttt{payload: bytes[length - 8]} 时，求值器对子表达式 \texttt{length - 8} 检查 $\lnot(0 \leq \texttt{length}-8 \leq 2^{64}-1)$；在 \texttt{length >= 8} 下该条件不可满足，证明通过。
+
+若删除 \texttt{where length >= 8}，求解器可找到反例 \texttt{length = 0}，编译器拒绝并输出：
+
+\begin{lstlisting}
+line 7 (UDP.payload): arithmetic out of range [0,18446744073709551615];
+counterexample: src_port=0, dst_port=0, length=0, checksum=0
+\end{lstlisting}
+
+这一诊断不仅阻止生成有下溢风险的代码，还直接指出缺少的是长度下界约束。对 \texttt{(a - 1) + 1} 这类表达式，检查器会分别检查中间量 \texttt{a - 1} 和最终结果，因此 \texttt{a = 0} 会在中间步骤被拒绝，而不是因为最终结果恒等于 \texttt{a} 而漏过。
+
+\subsubsection{以 IPv4 为例：位域、转换与跨字段约束}
+
+IPv4 规约中，\texttt{version} 与 \texttt{ihl} 的位域域分别为 $[0,15]$；\texttt{ihl >= 5} 保证 \texttt{(ihl as u16) * 4 - 20} 非负；\texttt{total\_len} 是 16 位变量，约束 \texttt{total\_len >= (ihl as u16) * 4} 与原域约束一起支持 \texttt{total\_len - (ihl as u16) * 4} 的非负性；\texttt{as} 转换先证明 $ihl \leq 15 < 2^{16}$，所以不是截断。移除 \texttt{ihl >= 5} 后，静态检查在 \texttt{IPv4Header.options} 处拒绝，这一行为由回归测试覆盖。
+
+\subsection{确定性 C99 代码生成与运行时契约}
+
+\subsubsection{接口与生成规则}
+
+生成器输出两个文件 \texttt{<Name>.h}/\texttt{<Name>.c}，接口固定为：
+
+\begin{lstlisting}[language=C]
+int sbg_parse_<Name>(const uint8_t *buf, size_t len,
+                     sbg_pkt_<Name> *out, size_t *consumed);
+\end{lstlisting}
+
+头文件包含 include guard、\texttt{stdint.h}/\texttt{stddef.h}、受 \texttt{SBG\_STATUS\_DEFINED} 保护的状态枚举（\texttt{SBG\_OK}、\texttt{SBG\_TRUNCATED}、\texttt{SBG\_CONSTRAINT}、\texttt{SBG\_ARGUMENT}）、带 \texttt{f\_} 前缀字段的结构体和函数原型；字节切片生成 \texttt{\{const uint8\_t *ptr; size\_t len;\}}。解析函数使用局部 \texttt{pos} 游标和 \texttt{len} 参数，每个读取前检查 \texttt{len - pos}，只在成功末尾一次性提交 \texttt{out} 与 \texttt{consumed}，因此失败路径不修改输出。
+
+以 UDP 为例，生成函数的片段如下（完整 24 行产物可在运行记录中看到）：
+
+\begin{lstlisting}[language=C]
+int sbg_parse_UDP(const uint8_t *buf, size_t len, sbg_pkt_UDP *out, size_t *consumed) {
+    sbg_pkt_UDP p = {0};
+    size_t pos = 0;
+    if ((!buf && len) || !out || !consumed) return SBG_ARGUMENT;
+    if (len - pos < 2) return SBG_TRUNCATED;
+    p.f_src_port = (uint16_t)(((uint64_t)buf[pos + 1] << 0) | ((uint64_t)buf[pos + 0] << 8));
+    pos += 2;
+    /* ... other header fields ... */
+    if (!(((uint64_t)p.f_length) >= UINT64_C(8))) return SBG_CONSTRAINT;
+    /* ... checksum ... */
+    { uint64_t n = (((uint64_t)p.f_length) - UINT64_C(8));
+      if (n > len - pos) return SBG_TRUNCATED;
+      p.f_payload.len = (size_t)n; p.f_payload.ptr = n ? buf + pos : NULL;
+      pos += (size_t)n; }
+    *consumed = pos; *out = p; return SBG_OK;
+}
+\end{lstlisting}
+
+生成规则与静态语义严格对应：字节序通过 \texttt{scalar\_info} 解析字段级 \texttt{be/le}，小端从低位移起、大端从高位移起；位域逐位读取当前字节的 \texttt{7 - bit} 位，位计数到 8 时推进 \texttt{pos}；切片先以 \texttt{uint64\_t} 计算长度并检查 \texttt{n > len - pos}，再转换为 \texttt{size\_t}；谓词在对应字段读取后立即检查。生成过程不依赖随机数、时间或外部状态，同一规约多次生成的文本逐字节一致。
+
+\subsubsection{运行时契约}
+
+\begin{table}[htbp]
+\centering
+\caption{生成解析器的运行时行为}
+\label{tab:contract}
+\small
+\begin{tabularx}{\textwidth}{p{4.2cm} X}
+\toprule
+情况 & 行为 \\
+\midrule
+\texttt{buf == NULL} 且 \texttt{len > 0}，或 \texttt{out}/\texttt{consumed} 为空 & 返回 \texttt{SBG\_ARGUMENT} \\
+\texttt{buf == NULL} 且 \texttt{len == 0} & 允许；后续按剩余长度处理（读取字段时返回截断，零字节字段可成功） \\
+读取某字段前剩余长度不足 & 返回 \texttt{SBG\_TRUNCATED} \\
+某个 \texttt{where} 谓词为假 & 返回 \texttt{SBG\_CONSTRAINT} \\
+读取完所有字段但输入仍有尾随字节 & 核心函数返回 \texttt{SBG\_OK} 且 \texttt{consumed < len}；测试驱动标记为 \texttt{TRAILING} \\
+零长 \texttt{bytes[0]} & 指针为 \texttt{NULL}，长度为 0 \\
+任意失败路径 & 不修改 \texttt{out} 和 \texttt{consumed} \\
+切片生命周期 & 不复制、不分配，返回指针只在输入缓冲区仍有效且未被修改时可用 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+运行时检查与静态证明的分工是本设计的核心：Z3 保证“在已声明的字段约束下，长度表达式和中间运算不会溢出或下溢”；运行时检查保证“这一次实际输入是否真的有这么多字节”。即使 \texttt{length >= 8} 已通过证明，\texttt{payload} 的长度仍会根据实际 \texttt{len - pos} 检查，避免截断输入被误读。
+
+\subsection{独立期望、边界样例与测试驱动}
+
+测试体系分为三层，避免“生成器和测试互相证明”：
+
+\begin{enumerate}
+  \item \textbf{独立手写期望}：\texttt{tests/golden/cases.json} 给出 12 条固定输入及期望，覆盖 UDP 5 条（含数据、空载荷、长度违规、截断、尾随）、IPv4 4 条（无选项、有选项、IHL 违规、截断）和 TPKT 3 条（数据、版本违规、截断）。合法样例除状态外还比对消费字节数和所有字段值。
+  \item \textbf{AST 自动边界样例}：\texttt{experiments/boundaries.py} 对通过检查的 AST 使用 Z3 \texttt{Optimize} 最小化符号，生成最小合法帧、去尾截断版、每条 \texttt{where} 谓词取 \texttt{右式 + delta}（$\delta \in \{-1,0,+1\}$）的正例和翻转谓词的违规帧；总输入上限 128 字节，按 \texttt{(状态, 字节串)} 去重。当前 3 个协议共生成 21 条。
+  \item \textbf{测试驱动与记录}：\texttt{experiments/smoke.py} 为每个规约生成 C 驱动，从标准输入读入十六进制字节并调用生成函数，输出状态、消费字节数和字段；Python 侧与期望 JSON 比较，并把环境、编译器、参数、源码哈希、输入和逐例结果分别写入 \texttt{manifest.json}、\texttt{inputs.json} 和 \texttt{cases.csv}。
+\end{enumerate}
+
+需要指出，自动生成集的期望字段由同一 AST 的求值/编码逻辑计算，因此它不是独立 oracle；正式实验把“基线手写集 / 自动生成集 / 新增 holdout 集”分开报告。此外，驱动使用固定 64 KiB 输入缓冲、单例 5 秒超时；这些都是冒烟夹具限制，不是语言本身的边界。
+
+\subsection{反馈闭环与模型接口}
+
+\texttt{experiments/feedback.py} 实现了一个受限的候选评估流程：每轮构造包含 \texttt{description}、\texttt{language}、\texttt{previous} 和 \texttt{diagnostic} 的 JSON；若指定 \texttt{-{}-adapter}，则调用可信本地可执行文件并从其标准输出读取纯 BinSpec 候选；否则读取仓库内回放夹具中的人工固件。候选必须解析为名为 \texttt{UDP} 的规约，随后重新编译并在 4 个开发样例（\texttt{udp-data}、\texttt{udp-empty}、\texttt{udp-length}、\texttt{udp-short}）上比较期望与实际。每轮请求、候选、诊断和汇总都写入输出目录。
+
+默认的三轮离线回放为：第 0 轮缺少 \texttt{length >= 8}，静态检查在第 7 行拒绝；第 1 轮 \texttt{endian = little}，编译通过但 3 个开发样例不符（\texttt{udp-short} 因期望也是 \texttt{TRUNCATED} 而碰巧通过）；第 2 轮修正后端序后全部 4 条通过。真实模型调用没有开展：一方面项目当时没有可用的模型账号/密钥，另一方面实施计划明确要求“模型接入不得阻塞基础交接”。因此该模块交付的是可回放轨迹、诊断格式和适配器接口，而非模型效果结论。
+
+\subsection{开发过程与工程实现}
+
+项目按实施计划的 D1--D8 推进，表 \ref{tab:process} 给出主要里程碑与实际产物。开发过程中优先保证每条能力都有可执行证据：静态检查配回归测试，代码生成配手写期望和自动边界样例，ASan/UBSan 与源码哈希写入运行记录；每次验证都保留原始日志和数据，避免只在本地缓存中留下结果。
+
+\begin{table}[htbp]
+\centering
+\caption{开发过程与主要产物}
+\label{tab:process}
+\small
+\begin{tabularx}{\textwidth}{p{2.6cm} X}
+\toprule
+阶段 & 实际完成情况 \\
+\midrule
+D1 冻结接口 & 编写 \texttt{docs/binspec-v0.md}，确定类型、端序、位域、\texttt{where} 时机、零长切片、尾随字节和错误码；编写 UDP 规约与手写期望 \\
+D2 UDP 纵向打通 & 完成 Lark 前端、CLI 和最小 C99 后端；UDP 规约生成 \texttt{.h/.c} 并编译运行 \\
+D3 静态检查 & 完成符号表、位域对齐、Z3 算术范围证明、反例定位和 \texttt{unknown}/超时失败关闭 \\
+D4 后端与 IPv4 & 完成 \texttt{bits[N]}、字段级端序、\texttt{as} 转换、动态切片；IPv4 头规约通过静态检查和手写样例；验证生成确定性 \\
+D5 基础用例与 TPKT & 完成 12 条手写样例、21 条自动边界样例和 TPKT 规约；TPKT 无需后端特判 \\
+D6 冻结与冒烟 & 完成 Makefile、manifest/inputs/cases 记录；macOS 上 UBSan 33/33；macOS ASan 环境失败后改在 Linux/GCC 上补齐 33/33 \\
+D7 反馈闭环 & 完成离线三轮回放、诊断格式与 \texttt{-{}-adapter} 接口；真实模型调用未开展 \\
+D8 报告与交接 & 完成实现报告、基础实验方案、正式实验报告与运行记录 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+在工程环境方面，开发环境为 Python 3.9.6 + Apple Clang 17，Linux 验证环境为 Ubuntu 26.04 + GCC 15.2.0 + Python 3.14.4；依赖固定为 lark 1.2.2 与 z3-solver 4.13.3.0。项目提供统一的 \texttt{make setup/test/demo/smoke/ubsan/sanitize/ablation} 入口，新环境按 README 或附录 \ref{app:reproduce} 的步骤即可复现。需要说明的是，在 macOS 上 ASan 的空程序探针会在 dyld 初始化阶段挂起，工具链报告 \texttt{ENV\_ERROR}；该现象作为环境问题保留在记录中，没有被当作解析器结果，也没有用 UBSan 成绩代替 ASan，最终在 Linux/GCC 上补齐了 ASan+UBSan 33/33 的记录。

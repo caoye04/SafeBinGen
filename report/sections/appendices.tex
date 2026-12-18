@@ -1,0 +1,83 @@
+\section{复现命令与证据清单}
+\label{app:reproduce}
+
+\subsection{环境与基本命令}
+
+需要 Python 3、可用的 C99 编译器（默认 \texttt{clang}，Linux 上可设 \texttt{CC=gcc}）和 \texttt{make}。依赖固定在 \texttt{requirements.txt} 中：lark 1.2.2、z3-solver 4.13.3.0。在项目根目录执行：
+
+\begin{lstlisting}
+make setup      # 创建 .venv 并安装固定依赖
+make test       # 6 个编译器测试 + 12 条手写样例
+make demo       # 离线反馈回放 + 生成 build/demo/UDP.{h,c}
+make smoke      # 手写 + 自动生成样例
+make ubsan      # 同一批样例，开启 UBSan
+make ablation   # 编译期判定 CSV
+CC=gcc make sanitize   # Linux/GCC 上运行 ASan+UBSan
+\end{lstlisting}
+
+正式实验使用 \texttt{experiments/formal/run\_formal.py}，例如在实验服务器上：
+
+\begin{lstlisting}
+cd /data/tmp/SafeBinGen
+CC=gcc .venv/bin/python -m experiments.formal.run_formal \
+    --out runs/<new-id>-formal --cc gcc
+\end{lstlisting}
+
+单次静态诊断可直接执行：
+
+\begin{lstlisting}
+.venv/bin/python -m safebingen check examples/invalid/udp_missing_bound.binspec
+.venv/bin/python -m safebingen check examples/udp.binspec
+\end{lstlisting}
+
+第一条命令预期以非零状态退出，并报告 \texttt{UDP.payload} 的长度表达式存在反例；第二条应当通过。
+
+\subsection{运行记录与证据}
+
+\begin{table}[htbp]
+\centering
+\caption{仓库中保留的主要运行记录}
+\label{tab:records}
+\small
+\begin{tabularx}{\textwidth}{p{6.2cm} X}
+\toprule
+记录目录 & 内容与结果 \\
+\midrule
+\texttt{runs/20261125T125450Z} & macOS / Python 3.9.6 / Apple Clang 17 基线：单测 6/6、手写 12/12、手写+自动 33/33、UBSan 33/33、离线反馈 3 轮、ablation 4 规约 $\times$ 2 模式；含 macOS ASan 环境失败原始日志 \\
+\texttt{runs/20261218T081125Z-asan} & Ubuntu 26.04 / GCC 15.2.0：ASan+UBSan 33/33，无 sanitizer 报告；源码哈希与基线一致 \\
+\texttt{runs/20261218T082831Z-formal} & 正式 RQ1--RQ4 实验：58 条样例（含 25 条 holdout）普通与 ASan+UBSan 均 58/58；RQ2 合成集与基线集判定及耗时；RQ3 离线轨迹；RQ4 LOC/耗时/Sanitizer 表 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+每条记录的 \texttt{manifest.json} 保存提交号、平台、编译器、编译参数、依赖版本和源码 SHA-256；\texttt{inputs.json} 保存逐例输入与期望；\texttt{cases.csv} 保存逐例期望、实际和是否通过。修改 \texttt{manifest.json} 覆盖的源码后，旧记录不再对应当前工作区，需要新建 run-id 并重跑。
+
+\subsection{主要文档}
+
+\begin{itemize}
+  \item \texttt{docs/binspec-v0.md}：语言与 C 接口契约，支持与不检查项；
+  \item \texttt{docs/实现报告.md}：实现范围、架构、静态检查推导、生成 C 对照、已知限制；
+  \item \texttt{docs/基础实验方案.md}：RQ1--RQ4、数据集隔离、指标口径和新增样例/协议步骤；
+  \item \texttt{docs/实验报告.md}：正式实验设置、结果表、分析与效度威胁。
+\end{itemize}
+
+\section{成员分工}
+
+\begin{table}[htbp]
+\centering
+\caption{小组成员分工与主要产出}
+\label{tab:team}
+\small
+\begin{tabularx}{\textwidth}{p{2.2cm} X X}
+\toprule
+角色 & 职责 & 主要产出 \\
+\midrule
+第 1 位同学 & 调研与选题 & 文献调研、选题报告 \\
+第 2 位同学 & 工具实现与交接 & BinSpec v0 前端/静态检查/C99 后端、测试与运行记录、实现报告、基础实验方案、Linux ASan 验证 \\
+第 3 位同学 & 正式实验与实验报告 & 按基础实验方案执行正式实验、整理实验数据与实验报告 \\
+第 4 位同学 & 汇总与汇报 & 汇总前三人的材料、最终报告排版和课堂汇报 PPT \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+本次课程项目在冻结版本上完成了从选题调研、工具设计与实现、实验方案、正式冒烟实验到最终报告材料的整理；汇报演示 PPT 与最终 LaTeX 排版由小组在提交前继续完善。

@@ -1,0 +1,116 @@
+\documentclass[UTF8,a4paper,12pt,fontset=fandol]{ctexart}
+
+\usepackage{geometry}
+\geometry{left=2.6cm,right=2.6cm,top=2.6cm,bottom=2.6cm}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{bookmarksnumbered=true,bookmarksopen=true}
+
+\renewcommand{\arraystretch}{1.18}
+\setlength{\parskip}{0.25em}
+\emergencystretch=3em
+\tolerance=1000
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=2em,itemsep=0.15em,topsep=0.2em}
+\setlist[enumerate]{leftmargin=2em,itemsep=0.15em,topsep=0.2em}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=2.2em,
+  framexleftmargin=1.8em
+}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small SafeBinGen 工具设计开发报告}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+{\Large 清华大学软件学院\par}
+\vspace{0.4cm}
+{\large 《领域特定语言设计》课程大作业\par}
+\vspace{1.8cm}
+{\Huge\bfseries SafeBinGen\par}
+\vspace{0.8cm}
+{\LARGE 基于安全约束 DSL 与测试反馈闭环的\par}
+\vspace{0.3cm}
+{\LARGE 二进制格式解析器自动生成工具\par}
+\vspace{2.4cm}
+{\Large 工具设计开发报告\par}
+\vspace{1.6cm}
+{\large
+\begin{tabular}{rl}
+小组成员： & 曹烨、葛冠辰、缪尚宸、唐子涵 \\
+\end{tabular}
+\par}
+\vfill
+{\large 2026 年 12 月\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\begin{abstract}
+二进制格式解析器直接处理不可信输入，手写 C 解析器时容易遗漏字段边界、字节序、位域对齐和跨字段长度运算约束，进而引发越界读取或整数下溢等安全问题。本文介绍课程项目 \textbf{SafeBinGen} 的设计与实现：用紧凑的声明式语言 \textbf{BinSpec} 描述二进制格式，先由 Lark 前端构建带源码位置的 AST，再用 Z3 在字段取值范围和已生效 \texttt{where} 条件下证明所有长度与中间算术表达式位于 $[0,2^{64}-1]$，最后确定性地生成零外部依赖的 C99 解析器。生成器采用显式的剩余长度检查和无符号反射式游标，静态证明与运行时边界检查分离。当前实现支持 \textbf{UDP}、\textbf{IPv4 头} 和 \textbf{TPKT} 三个协议子集，以及位域、端序、动态字节切片、\texttt{where} 约束和 \texttt{as} 无损转换等核心语言特性。
+
+在冻结版本上，编译器回归测试 6/6 通过，12 条独立手写样例、21 条 AST 自动生成样例和 25 条补充 holdout 样例共 58/58 通过；在 Linux/GCC 的 ASan+UBSan 下同样 58/58 通过且无 sanitizer 报告。消融实验表明，关闭 Z3 算术范围证明后，在 20 条合成拒绝规约中会漏检 10 条（7 条算术/转换类、3 条不可满足 \texttt{where}），完整检查则零漏检且无误拒。反馈闭环目前仅完成离线人工回放，真实模型调用标记为未开展。本文最后如实列出协议与语言子集、测试规模、反馈诊断粒度和工程夹具的限制，并给出后续改进方向。
+\end{abstract}
+
+\noindent\textbf{关键词：} 领域特定语言；二进制格式解析；Z3；静态分析；代码生成；C99
+
+\vspace{1em}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{sections/01-problem}
+\clearpage
+\input{sections/02-status}
+\clearpage
+\input{sections/03-challenges}
+\clearpage
+\input{sections/04-design}
+\clearpage
+\input{sections/05-experiments}
+\clearpage
+\input{sections/06-improvements}
+
+\clearpage
+\input{references}
+
+\clearpage
+\appendix
+\input{sections/appendices}
+
+\end{document}

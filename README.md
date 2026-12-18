@@ -25,6 +25,8 @@
 | [docs/实现报告.md](./docs/实现报告.md) | 第 2 阶段实现报告：范围、架构、静态检查推导、生成 C 对照、独立验证、已知限制。 |
 | [docs/基础实验方案.md](./docs/基础实验方案.md) | 给第 3 位同学的基础实验方案：RQ1–RQ4、数据集隔离、命令、指标分母、异常口径和新增样例步骤。 |
 | [docs/实验报告.md](./docs/实验报告.md) | 在冻结版本上执行的正式冒烟实验报告：RQ1–RQ4 结果、数据集、测量口径、效度威胁与限制；原始记录见 `runs/20261218T082831Z-formal/`。 |
+| [report/main.tex](./report/main.tex) | 最终汇总报告的 LaTeX 源文件（`ctexart`，XeLaTeX 编译）；编译说明见 [report/README.md](./report/README.md)，已编译预览见 [report/main.pdf](./report/main.pdf)。 |
+| [report/main.pdf](./report/main.pdf) | 最终汇总报告 PDF（31 页）；未找到官方模板时按课程要求的六部分结构排版，拿到官方模板后可迁移章节内容。 |
 
 ## 3. 目前实现到哪里了
 
@@ -34,7 +36,7 @@
 | 已跑通：三个协议子集 | [UDP](./examples/udp.binspec) 头与载荷；[IPv4](./examples/ipv4.binspec) 固定头、原始选项和载荷；[TPKT](./examples/tpkt.binspec) 头与原始数据。不是完整网络协议栈，不验证校验和、不做重组或递归解码。 |
 | 已实现：测试与对照入口 | [编译器回归测试](./tests/test_compiler.py)、[独立手写样例及期望字段](./tests/golden/cases.json)、[基于 AST 的有界样例生成](./experiments/boundaries.py)、[编译并运行 C 的实验驱动](./experiments/smoke.py)。[消融脚本](./experiments/ablation.py) 只对比规约的编译期判定，不执行完整检查拒绝的产物。 |
 | 已跑通：离线反馈回放 | [`feedback.py`](./experiments/feedback.py) 依次验证人工准备的三个 UDP 候选：缺少长度约束 → 补约束但端序错误 → 两者都正确。实际诊断和字段比对会重新运行；**候选不是模型现场生成的**。已有 `--adapter` 外部可执行程序接口，仓库没有真实模型调用的验证记录。 |
-| 未完成 | 真实模型调用、`optional`、`match`、`repeat`、嵌套结构、Scapy 对拍、Kaitai / Direct LLM-to-C 基线与 12–15 协议评测（选题报告 P2）；当前 3 个协议子集上的正式冒烟实验已完成，见 [`docs/实验报告.md`](./docs/实验报告.md)。 |
+| 未完成 | 课堂汇报 PPT 与最终提交前的组内校对；真实模型调用、`optional`、`match`、`repeat`、嵌套结构、Scapy 对拍、Kaitai / Direct LLM-to-C 基线与 12–15 协议评测（选题报告 P2）。当前 3 个协议子集上的正式冒烟实验已完成（见 [`docs/实验报告.md`](./docs/实验报告.md)），最终报告 LaTeX 初稿已完成（见 [`report/main.tex`](./report/main.tex)）。 |
 
 ## 4. 新环境怎样复现
 
