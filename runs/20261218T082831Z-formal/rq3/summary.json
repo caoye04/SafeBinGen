@@ -1,0 +1,42 @@
+{
+  "real_model_run": false,
+  "real_model_status": "not_conducted",
+  "real_model_reason": "no model access/key was provided; only the offline authored replay was run",
+  "offline_replay": {
+    "command": "/data/tmp/SafeBinGen/.venv/bin/python -m experiments.feedback --out /data/tmp/SafeBinGen/runs/20261218T082831Z-formal/rq3/offline_feedback",
+    "returncode": 0,
+    "mode": "offline-authored-replay",
+    "rounds": 3,
+    "trace": [
+      {
+        "round": 0,
+        "passed": false,
+        "compile_errors": 1,
+        "mismatched_cases": []
+      },
+      {
+        "round": 1,
+        "passed": false,
+        "compile_errors": 0,
+        "mismatched_cases": [
+          "udp-data",
+          "udp-empty",
+          "udp-length"
+        ]
+      },
+      {
+        "round": 2,
+        "passed": true,
+        "compile_errors": 0,
+        "mismatched_cases": []
+      }
+    ],
+    "dev_ids": [
+      "udp-data",
+      "udp-empty",
+      "udp-length",
+      "udp-short"
+    ],
+    "holdout_for_feedback": "not evaluated (no model-generated candidate)"
+  }
+}

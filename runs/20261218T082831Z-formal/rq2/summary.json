@@ -1,0 +1,41 @@
+{
+  "baseline": {
+    "accept_total": 3,
+    "structure_false_rejects": 0,
+    "validate_false_rejects": 0,
+    "reject_total": 1,
+    "structure_missed_detections": 1,
+    "validate_missed_detections": 0,
+    "structure_missed_specs": [
+      "examples/invalid/udp_missing_bound.binspec"
+    ],
+    "validate_missed_specs": [],
+    "structure_ms_median": 0.6,
+    "validate_ms_median": 1.802,
+    "parse_failures": 0
+  },
+  "synthetic": {
+    "accept_total": 11,
+    "structure_false_rejects": 0,
+    "validate_false_rejects": 0,
+    "reject_total": 20,
+    "structure_missed_detections": 10,
+    "validate_missed_detections": 0,
+    "structure_missed_specs": [
+      "experiments/formal/specs/reject/add_overflow.binspec",
+      "experiments/formal/specs/reject/as_too_narrow.binspec",
+      "experiments/formal/specs/reject/as_u16_overflow.binspec",
+      "experiments/formal/specs/reject/intermediate_underflow.binspec",
+      "experiments/formal/specs/reject/missing_bound.binspec",
+      "experiments/formal/specs/reject/mul_overflow.binspec",
+      "experiments/formal/specs/reject/no_bound_sub_const.binspec",
+      "experiments/formal/specs/reject/unsat_as_expr.binspec",
+      "experiments/formal/specs/reject/unsat_cross_field.binspec",
+      "experiments/formal/specs/reject/unsat_same_field.binspec"
+    ],
+    "validate_missed_specs": [],
+    "structure_ms_median": 0.378,
+    "validate_ms_median": 0.756,
+    "parse_failures": 1
+  }
+}

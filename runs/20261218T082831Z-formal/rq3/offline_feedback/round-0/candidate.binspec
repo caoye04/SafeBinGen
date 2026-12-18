@@ -1,0 +1,8 @@
+endian = big;
+packet UDP {
+    src_port: u16;
+    dst_port: u16;
+    length:   u16;
+    checksum: u16;
+    payload:  bytes[length - 8];
+}

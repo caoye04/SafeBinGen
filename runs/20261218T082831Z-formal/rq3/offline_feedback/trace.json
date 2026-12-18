@@ -1,0 +1,68 @@
+[
+  {
+    "round": 0,
+    "mode": "offline-authored-replay",
+    "feedback": [
+      {
+        "compile": "line 7 (UDP.payload): arithmetic out of range [0,18446744073709551615]; counterexample: src_port=0, dst_port=0, length=0, checksum=0"
+      }
+    ],
+    "passed": false
+  },
+  {
+    "round": 1,
+    "mode": "offline-authored-replay",
+    "feedback": [
+      {
+        "case": "udp-data",
+        "expected": {
+          "status": "OK",
+          "consumed": 11,
+          "fields": {
+            "src_port": 4660,
+            "dst_port": 53,
+            "length": 11,
+            "checksum": 0,
+            "payload": "616263"
+          }
+        },
+        "actual": {
+          "status": "TRUNCATED"
+        }
+      },
+      {
+        "case": "udp-empty",
+        "expected": {
+          "status": "OK",
+          "consumed": 8,
+          "fields": {
+            "src_port": 1,
+            "dst_port": 2,
+            "length": 8,
+            "checksum": 0,
+            "payload": ""
+          }
+        },
+        "actual": {
+          "status": "TRUNCATED"
+        }
+      },
+      {
+        "case": "udp-length",
+        "expected": {
+          "status": "CONSTRAINT"
+        },
+        "actual": {
+          "status": "TRUNCATED"
+        }
+      }
+    ],
+    "passed": false
+  },
+  {
+    "round": 2,
+    "mode": "offline-authored-replay",
+    "feedback": [],
+    "passed": true
+  }
+]

@@ -1,0 +1,42 @@
+group,spec,label,parse_ok,structure_decision,validate_decision,structure_ms,validate_ms,structure_diagnostic,validate_diagnostic
+synthetic,experiments/formal/specs/accept/as_width.binspec,accept,True,accept,accept,0.491,1.905,,
+synthetic,experiments/formal/specs/accept/bit_multi_byte.binspec,accept,True,accept,accept,0.551,1.609,,
+synthetic,experiments/formal/specs/accept/cross_field.binspec,accept,True,accept,accept,0.494,5.259,,
+synthetic,experiments/formal/specs/accept/fixed_endian.binspec,accept,True,accept,accept,0.359,0.337,,
+synthetic,experiments/formal/specs/accept/ipv4_guarded.binspec,accept,True,accept,accept,1.061,2.702,,
+synthetic,experiments/formal/specs/accept/max_u64_where.binspec,accept,True,accept,accept,0.352,1.346,,
+synthetic,experiments/formal/specs/accept/mul_constant.binspec,accept,True,accept,accept,0.415,1.511,,
+synthetic,experiments/formal/specs/accept/tpkt_guarded.binspec,accept,True,accept,accept,0.456,1.148,,
+synthetic,experiments/formal/specs/accept/two_bytes_expr.binspec,accept,True,accept,accept,0.199,0.741,,
+synthetic,experiments/formal/specs/accept/udp_guarded.binspec,accept,True,accept,accept,0.601,1.945,,
+synthetic,experiments/formal/specs/accept/zero_length.binspec,accept,True,accept,accept,0.437,1.044,,
+synthetic,experiments/formal/specs/reject/add_overflow.binspec,reject,True,accept,reject,0.371,0.832,,"line 1 (R03.b): arithmetic out of range [0,18446744073709551615]; counterexample: a=18446744073709551615"
+synthetic,experiments/formal/specs/reject/as_too_narrow.binspec,reject,True,accept,reject,0.344,0.697,,"line 1 (R05.b): arithmetic out of range [0,255]; counterexample: a=256"
+synthetic,experiments/formal/specs/reject/as_u16_overflow.binspec,reject,True,accept,reject,0.377,0.708,,"line 1 (R20.b): arithmetic out of range [0,65535]; counterexample: a=65536"
+synthetic,experiments/formal/specs/reject/bits_trailing.binspec,reject,True,reject,reject,0.339,0.32,line 1 (R14.a): final bit group is not byte-aligned,line 1 (R14.a): final bit group is not byte-aligned
+synthetic,experiments/formal/specs/reject/bits_unaligned.binspec,reject,True,reject,reject,0.337,0.323,line 1 (R12.b): previous bit group is not byte-aligned,line 1 (R12.b): previous bit group is not byte-aligned
+synthetic,experiments/formal/specs/reject/bits_width_65.binspec,reject,True,reject,reject,0.009,0.008,line 1 (R13.a): bit width must be in 1..64,line 1 (R13.a): bit width must be in 1..64
+synthetic,experiments/formal/specs/reject/duplicate_field.binspec,reject,True,reject,reject,0.334,0.325,line 1 (R11.a): duplicate field,line 1 (R11.a): duplicate field
+synthetic,experiments/formal/specs/reject/forward_predicate.binspec,reject,True,reject,reject,0.356,0.328,line 1 (R17.a): not an available scalar: b,line 1 (R17.a): not an available scalar: b
+synthetic,experiments/formal/specs/reject/forward_slice_ref.binspec,reject,True,reject,reject,0.011,0.008,line 1 (R09.a): not an available scalar: n,line 1 (R09.a): not an available scalar: n
+synthetic,experiments/formal/specs/reject/intermediate_underflow.binspec,reject,True,accept,reject,0.398,0.776,,"line 1 (R02.b): arithmetic out of range [0,18446744073709551615]; counterexample: a=0"
+synthetic,experiments/formal/specs/reject/literal_over_u64.binspec,reject,True,reject,reject,0.349,0.325,line 1 (R16.b): integer literal exceeds uint64,line 1 (R16.b): integer literal exceeds uint64
+synthetic,experiments/formal/specs/reject/missing_bound.binspec,reject,True,accept,reject,0.429,0.863,,"line 1 (R01.b): arithmetic out of range [0,18446744073709551615]; counterexample: a=0, n=0"
+synthetic,experiments/formal/specs/reject/mul_overflow.binspec,reject,True,accept,reject,0.378,0.763,,"line 1 (R04.b): arithmetic out of range [0,18446744073709551615]; counterexample: a=9223372036854775808"
+synthetic,experiments/formal/specs/reject/no_bound_sub_const.binspec,reject,True,accept,reject,0.373,0.748,,"line 1 (R08.b): arithmetic out of range [0,18446744073709551615]; counterexample: a=0"
+synthetic,experiments/formal/specs/reject/nonconst_mul.binspec,reject,True,reject,reject,0.397,0.386,line 1 (R15.c): multiplication needs a constant operand,line 1 (R15.c): multiplication needs a constant operand
+synthetic,experiments/formal/specs/reject/slice_ref.binspec,reject,True,reject,reject,0.017,0.017,line 1 (R10.b): not an available scalar: a,line 1 (R10.b): not an available scalar: a
+synthetic,experiments/formal/specs/reject/syntax_optional.binspec,reject,False,reject,reject,,,"line 1:29: syntax error
+packet R18 { a: u8; optional(a) {} }
+                            ^
+","line 1:29: syntax error
+packet R18 { a: u8; optional(a) {} }
+                            ^
+"
+synthetic,experiments/formal/specs/reject/unsat_as_expr.binspec,reject,True,accept,reject,0.379,0.686,,line 1 (R07.a): unsatisfiable where constraint
+synthetic,experiments/formal/specs/reject/unsat_cross_field.binspec,reject,True,accept,reject,0.476,1.271,,line 1 (R19.b): unsatisfiable where constraint
+synthetic,experiments/formal/specs/reject/unsat_same_field.binspec,reject,True,accept,reject,0.38,1.344,,line 1 (R06.a): unsatisfiable where constraint
+baseline,examples/ipv4.binspec,accept,True,accept,accept,1.247,3.247,,
+baseline,examples/tpkt.binspec,accept,True,accept,accept,0.615,1.667,,
+baseline,examples/udp.binspec,accept,True,accept,accept,0.585,1.937,,
+baseline,examples/invalid/udp_missing_bound.binspec,reject,True,accept,reject,0.547,1.031,,"line 7 (UDP.payload): arithmetic out of range [0,18446744073709551615]; counterexample: src_port=0, dst_port=0, length=0, checksum=0"
