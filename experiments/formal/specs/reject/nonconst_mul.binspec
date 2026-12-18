@@ -1,0 +1,1 @@
+packet R15 { a: u8; b: u8; c: bytes[a * b]; }

@@ -1,0 +1,1 @@
+packet R12 { a: bits[7]; b: u8; }

@@ -1,0 +1,7 @@
+endian = big;
+packet FixedEndian {
+    a: u8;
+    b: u16be;
+    c: u32le;
+    d: u64;
+}

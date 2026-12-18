@@ -1,0 +1,7 @@
+endian = big;
+packet TPKTGuarded {
+    version: u8 where version == 3;
+    reserved: u8 where reserved == 0;
+    length: u16 where length >= 7;
+    data: bytes[length - 4];
+}

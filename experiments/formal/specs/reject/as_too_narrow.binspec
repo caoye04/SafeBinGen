@@ -1,0 +1,1 @@
+packet R05 { a: u16; b: bytes[(a as u8)]; }

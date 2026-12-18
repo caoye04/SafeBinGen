@@ -1,0 +1,1 @@
+packet R20 { a: u32; b: bytes[(a as u16) * 2]; }

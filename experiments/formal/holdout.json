@@ -1,0 +1,244 @@
+[
+  {
+    "id": "udp-holdout-data",
+    "spec": "udp",
+    "hex": "01020304000c0000deadbeef",
+    "status": "OK",
+    "consumed": 12,
+    "fields": {
+      "src_port": 258,
+      "dst_port": 772,
+      "length": 12,
+      "checksum": 0,
+      "payload": "deadbeef"
+    }
+  },
+  {
+    "id": "udp-holdout-empty",
+    "spec": "udp",
+    "hex": "000a001400080000",
+    "status": "OK",
+    "consumed": 8,
+    "fields": {
+      "src_port": 10,
+      "dst_port": 20,
+      "length": 8,
+      "checksum": 0,
+      "payload": ""
+    }
+  },
+  {
+    "id": "udp-holdout-trailing",
+    "spec": "udp",
+    "hex": "01020304000c0000deadbeefff",
+    "status": "TRAILING",
+    "consumed": 12
+  },
+  {
+    "id": "udp-holdout-length-7",
+    "spec": "udp",
+    "hex": "0001000200070000",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "udp-holdout-length-7-short",
+    "spec": "udp",
+    "hex": "000100020007",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "udp-holdout-short-checksum",
+    "spec": "udp",
+    "hex": "01020304000c00",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "udp-holdout-short-payload",
+    "spec": "udp",
+    "hex": "01020304000c0000deadbe",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "udp-holdout-max-ports",
+    "spec": "udp",
+    "hex": "ffffffff00081234",
+    "status": "OK",
+    "consumed": 8,
+    "fields": {
+      "src_port": 65535,
+      "dst_port": 65535,
+      "length": 8,
+      "checksum": 4660,
+      "payload": ""
+    }
+  },
+  {
+    "id": "ipv4-holdout-no-options",
+    "spec": "ipv4",
+    "hex": "4500001600010000400600000a0000010a000002aabb",
+    "status": "OK",
+    "consumed": 22,
+    "fields": {
+      "version": 4,
+      "ihl": 5,
+      "dscp_ecn": 0,
+      "total_len": 22,
+      "ident": 1,
+      "flags": 0,
+      "frag_off": 0,
+      "ttl": 64,
+      "protocol": 6,
+      "checksum": 0,
+      "src_ip": 167772161,
+      "dst_ip": 167772162,
+      "options": "",
+      "payload": "aabb"
+    }
+  },
+  {
+    "id": "ipv4-holdout-options",
+    "spec": "ipv4",
+    "hex": "4600001c1234000020110000c0000201c633640201020304a1b2c3d4",
+    "status": "OK",
+    "consumed": 28,
+    "fields": {
+      "version": 4,
+      "ihl": 6,
+      "dscp_ecn": 0,
+      "total_len": 28,
+      "ident": 4660,
+      "flags": 0,
+      "frag_off": 0,
+      "ttl": 32,
+      "protocol": 17,
+      "checksum": 0,
+      "src_ip": 3221225985,
+      "dst_ip": 3325256706,
+      "options": "01020304",
+      "payload": "a1b2c3d4"
+    }
+  },
+  {
+    "id": "ipv4-holdout-ihl15",
+    "spec": "ipv4",
+    "hex": "4f00003e00020000800600000102030405060708000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324252627cafe",
+    "status": "OK",
+    "consumed": 62,
+    "fields": {
+      "version": 4,
+      "ihl": 15,
+      "dscp_ecn": 0,
+      "total_len": 62,
+      "ident": 2,
+      "flags": 0,
+      "frag_off": 0,
+      "ttl": 128,
+      "protocol": 6,
+      "checksum": 0,
+      "src_ip": 16909060,
+      "dst_ip": 84281096,
+      "options": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324252627",
+      "payload": "cafe"
+    }
+  },
+  {
+    "id": "ipv4-holdout-version-6",
+    "spec": "ipv4",
+    "hex": "60",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "ipv4-holdout-ihl-4",
+    "spec": "ipv4",
+    "hex": "44",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "ipv4-holdout-total-small",
+    "spec": "ipv4",
+    "hex": "45000013",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "ipv4-holdout-short-header",
+    "spec": "ipv4",
+    "hex": "4500001400010000400600000a0000010a0000",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "ipv4-holdout-short-payload",
+    "spec": "ipv4",
+    "hex": "4500001600010000400600000a0000010a000002aa",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "ipv4-holdout-trailing",
+    "spec": "ipv4",
+    "hex": "4500001400010000400600000a0000010a000002ff",
+    "status": "TRAILING",
+    "consumed": 20
+  },
+  {
+    "id": "tpkt-holdout-data",
+    "spec": "tpkt",
+    "hex": "030000091122334455",
+    "status": "OK",
+    "consumed": 9,
+    "fields": {
+      "version": 3,
+      "reserved": 0,
+      "length": 9,
+      "data": "1122334455"
+    }
+  },
+  {
+    "id": "tpkt-holdout-min-data",
+    "spec": "tpkt",
+    "hex": "03000007000000",
+    "status": "OK",
+    "consumed": 7,
+    "fields": {
+      "version": 3,
+      "reserved": 0,
+      "length": 7,
+      "data": "000000"
+    }
+  },
+  {
+    "id": "tpkt-holdout-version-2",
+    "spec": "tpkt",
+    "hex": "02",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "tpkt-holdout-reserved-1",
+    "spec": "tpkt",
+    "hex": "0301",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "tpkt-holdout-length-6",
+    "spec": "tpkt",
+    "hex": "03000006",
+    "status": "CONSTRAINT"
+  },
+  {
+    "id": "tpkt-holdout-short-data",
+    "spec": "tpkt",
+    "hex": "03000008aabbcc",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "tpkt-holdout-short-header",
+    "spec": "tpkt",
+    "hex": "030000",
+    "status": "TRUNCATED"
+  },
+  {
+    "id": "tpkt-holdout-trailing",
+    "spec": "tpkt",
+    "hex": "03000007000000ff",
+    "status": "TRAILING",
+    "consumed": 7
+  }
+]

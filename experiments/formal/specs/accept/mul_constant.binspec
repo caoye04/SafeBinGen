@@ -1,0 +1,4 @@
+packet MulConstant {
+    n: u8 where n <= 10;
+    data: bytes[n * 4];
+}

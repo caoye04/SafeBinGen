@@ -1,0 +1,5 @@
+packet AsWidth {
+    hi: bits[4];
+    n: bits[4] where n >= 1;
+    data: bytes[(n as u16) * 2];
+}

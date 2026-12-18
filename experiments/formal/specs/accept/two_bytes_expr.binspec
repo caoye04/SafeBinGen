@@ -1,0 +1,5 @@
+packet TwoBytesExpr {
+    a: u8;
+    x: bytes[0];
+    b: bytes[(a as u16) + 1];
+}

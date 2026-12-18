@@ -1,0 +1,7 @@
+packet BitMultiByte {
+    a: bits[12];
+    b: bits[4];
+    c: bits[8];
+    n: u16 where n >= 1;
+    data: bytes[n];
+}

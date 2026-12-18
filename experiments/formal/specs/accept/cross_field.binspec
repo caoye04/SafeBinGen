@@ -1,0 +1,5 @@
+packet CrossField {
+    a: u16 where a >= 4;
+    b: u16 where b >= a;
+    data: bytes[b - a];
+}

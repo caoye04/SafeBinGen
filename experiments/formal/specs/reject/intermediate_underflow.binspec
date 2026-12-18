@@ -1,0 +1,1 @@
+packet R02 { a: u8; b: bytes[(a - 1) + 1]; }

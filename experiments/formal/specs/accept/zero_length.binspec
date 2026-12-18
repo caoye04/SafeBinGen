@@ -1,0 +1,5 @@
+packet ZeroLength {
+    n: u8 where n == 0;
+    empty: bytes[n];
+    a: u16;
+}
