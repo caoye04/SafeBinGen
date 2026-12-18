@@ -32,7 +32,7 @@
 | 已跑通：三个协议子集 | [UDP](./examples/udp.binspec) 头与载荷；[IPv4](./examples/ipv4.binspec) 固定头、原始选项和载荷；[TPKT](./examples/tpkt.binspec) 头与原始数据。不是完整网络协议栈，不验证校验和、不做重组或递归解码。 |
 | 已实现：测试与对照入口 | [编译器回归测试](./tests/test_compiler.py)、[独立手写样例及期望字段](./tests/golden/cases.json)、[基于 AST 的有界样例生成](./experiments/boundaries.py)、[编译并运行 C 的实验驱动](./experiments/smoke.py)。[消融脚本](./experiments/ablation.py) 只对比规约的编译期判定，不执行完整检查拒绝的产物。 |
 | 已跑通：离线反馈回放 | [`feedback.py`](./experiments/feedback.py) 依次验证人工准备的三个 UDP 候选：缺少长度约束 → 补约束但端序错误 → 两者都正确。实际诊断和字段比对会重新运行；**候选不是模型现场生成的**。已有 `--adapter` 外部可执行程序接口，仓库没有真实模型调用的验证记录。 |
-| 未完成 | 两份交付报告、跨环境的 ASan 验证、固定交付版本和正式实验。`optional`、`match`、`repeat`、嵌套结构、Scapy 对拍、Kaitai / Direct LLM-to-C 基线也不在现有实现内。 |
+| 未完成 | 两份交付报告、固定交付版本和正式实验；ASan 验证已在 Linux 服务器补齐（见下方记录）。`optional`、`match`、`repeat`、嵌套结构、Scapy 对拍、Kaitai / Direct LLM-to-C 基线也不在现有实现内。 |
 
 ## 4. 新环境怎样复现
 
@@ -55,14 +55,15 @@ make ablation   # 输出 CSV：结构检查与完整检查各自接受/拒绝了
 |---|---|---|
 | `make test` | 6 个编译器测试方法通过；独立手写样例 **12/12** 通过，合法输入比对字段及消费字节数 | [`runs/20261125T125450Z/handwritten/cases.csv`](./runs/20261125T125450Z/handwritten/cases.csv)（逐例数据） |
 | UBSan + 有界样例 | **33/33** 通过：12 个手写、21 个自动生成。当次未观察到 UBSan 报告 | [`runs/20261125T125450Z/ubsan/`](./runs/20261125T125450Z/ubsan/) |
+| ASan + UBSan（Linux/GCC） | **33/33** 通过：12 手写、21 自动；未观察到 ASan/UBSan 报告，无 `EXEC_ERROR` / `TIMEOUT`。在 Ubuntu 26.04 + GCC 15.2.0 上取得，补齐了 macOS 环境缺口 | [`runs/20261218T081125Z-asan/README.md`](./runs/20261218T081125Z-asan/README.md)（逐例数据与日志） |
 | UDP 离线反馈 | 第 0 轮静态拒绝；第 1 轮通过静态检查但与手写期望不符；第 2 轮通过 4 个开发样例 | [`runs/20261125T125450Z/feedback/trace.json`](./runs/20261125T125450Z/feedback/trace.json) |
-| ASan + UBSan | **未取得有效 ASan 结果。** 空 C 程序探针在 ASan 初始化期间 5 秒超时，`make sanitize` 报 `ENV_ERROR` 并在测试任何解析器之前停止。这不能算解析器缺陷，也不能写成 ASan 通过 | [`runs/20261125T125450Z/asan-env-error.txt`](./runs/20261125T125450Z/asan-env-error.txt) |
+| ASan + UBSan（2026-11-25 macOS） | **未取得有效 ASan 结果。** 空 C 程序探针在 ASan 初始化期间 5 秒超时，`make sanitize` 报 `ENV_ERROR` 并在测试任何解析器之前停止。这不能算解析器缺陷，也不能写成 ASan 通过；后续已在 Linux 环境补齐（见上一行） | [`runs/20261125T125450Z/asan-env-error.txt`](./runs/20261125T125450Z/asan-env-error.txt) |
 
-上述结果固化在提交 `29bb8e2` 上的一次干净复现里，完整说明和限制见 [`runs/20261125T125450Z/README.md`](./runs/20261125T125450Z/README.md)。`runs/` 随仓库传递；`build/` 和 `.venv/` 被 `.gitignore` 排除，只是本机缓存。新运行会创建新目录；冒烟记录看 `manifest.json`（环境、编译参数和文件哈希）、`inputs.json`（输入）、`cases.csv`（预期、实测、通过与否）。**交给其他模型时要给完整项目目录或源码快照，不要只发此 README。** 上述数字仅是开发冒烟记录，不是独立正式评测，也不证明“零漏洞”。
+上述 macOS 结果固化在提交 `29bb8e2` 上的一次干净复现里，完整说明和限制见 [`runs/20261125T125450Z/README.md`](./runs/20261125T125450Z/README.md)。Linux ASan+UBSan 记录在提交 `371a131` 上取得，源码哈希与基线一致，见 [`runs/20261218T081125Z-asan/README.md`](./runs/20261218T081125Z-asan/README.md)。`runs/` 随仓库传递；`build/` 和 `.venv/` 被 `.gitignore` 排除，只是本机缓存。新运行会创建新目录；冒烟记录看 `manifest.json`（环境、编译参数和文件哈希）、`inputs.json`（输入）、`cases.csv`（预期、实测、通过与否）。**交给其他模型时要给完整项目目录或源码快照，不要只发此 README。** 上述数字仅是开发冒烟记录，不是独立正式评测，也不证明“零漏洞”。
 
 ## 5. 后续工作：建议接手顺序
 
-1. **先做干净复现并留证。** 在新目录按第 4 节运行，保留此次环境清单、结果 CSV、输入和反馈轨迹。换一个空程序探针能通过的工具链再跑 `make sanitize`；若仍失败，单列环境问题，不用 UBSan 成绩代替 ASan。把选定的交付记录放入可移交目录（如 `runs/<run-id>/`），不要只留在 `build/`。
+1. **先做干净复现并留证。** 在新目录按第 4 节运行，保留此次环境清单、结果 CSV、输入和反馈轨迹。ASan 已在 Linux 服务器补齐（`runs/20261218T081125Z-asan/`，Ubuntu 26.04 + GCC 15.2.0，`CC=gcc make sanitize`，33/33）；修改源码后需在新环境重跑 `make sanitize`。本机 macOS 的 ASan 环境失败仍单列在 `runs/20261125T125450Z/`，不用 UBSan 成绩代替 ASan。把选定的交付记录放入可移交目录（如 `runs/<run-id>/`），不要只留在 `build/`。
 2. **完成 `docs/实现报告.md`。** 用同一份 UDP 规约串起 AST → Z3 反例 → 生成 C → 手写期望值验证；再用 IPv4 展示非字节字段与跨字段长度。每项能力链接到代码、规约或测试；分别列出已实现、仅离线回放和未实现内容。
 3. **完成 `docs/基础实验方案.md`。** 沿用实施计划的四个问题：解析正确性、Z3 的贡献、反馈的作用、代码规模与运行表现。写清固定输入、运行命令、对照组、指标分母、超时/异常/跳过如何计数。手写集与自动生成集分别报告；反馈用过的 4 个 UDP 样例不能再冒充独立留出集。新增一个手写样例并演示如何在 CSV 找到它，即可检验交接是否可用。
 4. **需要验证 AI 合成时再接真实模型。** 现有 `--adapter` 协议：从标准输入读取含 `description`、`language`、`previous`、`diagnostic` 的 JSON，从标准输出返回纯 BinSpec。记录模型版本、输入、每轮诊断、成功及失败轨迹；没有真实运行就明确标记“未开展”。这个步骤不应阻塞第 3 位同学使用基础工具。

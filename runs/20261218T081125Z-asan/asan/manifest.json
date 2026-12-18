@@ -1,0 +1,40 @@
+{
+  "git_head": "371a1310bdf0bedb1d066a00cdf1abf00895c85e",
+  "generated": true,
+  "utc": "2026-12-18T08:11:25.507511+00:00",
+  "python": "3.14.4",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "flags": [
+    "-std=c99",
+    "-pedantic",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-g",
+    "-fsanitize=address,undefined",
+    "-fno-sanitize-recover=all"
+  ],
+  "packages": {
+    "lark": "1.2.2",
+    "z3-solver": "4.13.3.0"
+  },
+  "seed": null,
+  "files": {
+    "examples/ipv4.binspec": "33d4c3b0d11e5df09a6ddb23510951174df0e098615a3766590209cbad11a315",
+    "examples/tpkt.binspec": "dba7346b30a2945a3fe9350d06038d9c353bd165631a18815b6bcd2fd0923f75",
+    "examples/udp.binspec": "40646d8e8af6e2c4daa9c2eef3aa331496e501c6c2686087ae823efe01958421",
+    "experiments/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "experiments/ablation.py": "038f7a1a10381d789724bd7e93929b0716cb940e75c07a5564b39fe73fa9ff8b",
+    "experiments/boundaries.py": "2f6f04f31591fd91f117e9d69b5d3969aec94abc346ebaa7b3ddd4404294a9d7",
+    "experiments/feedback.py": "b9490059ec41b678645c66bc6893468f61c1a227857d967e4f1377aeb93ea632",
+    "experiments/smoke.py": "107a695f6c3eeba13c52dbd4591b36650a07e3806e4a5b9de533e0dc9338840a",
+    "requirements.txt": "1901c8740c8cc8c407adf6617f2889e1917ad79e482c9c2aacc9026876c6905b",
+    "safebingen/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "safebingen/__main__.py": "2e3a18fc4e143d68076ea1f4f477dd876631175f14ba41a9613809d47ee3b218",
+    "safebingen/check.py": "d6643f229d4993cf12732aa1ed8708c3eb7c77a319474abe608dc14873cac14f",
+    "safebingen/codegen.py": "e816f43add4b7a69713a511356ffead884e16bd6701357555e7a904d2f68b55d",
+    "safebingen/frontend.py": "7c8a93de15596b31adea3fc155a3c73a7066382b2451b5ddc641f2be6e69f422",
+    "tests/golden/cases.json": "2690804391eede42f8d1d57a1e4ad9f41be1a59843e0293bddf49cf5ec32c00e"
+  }
+}
